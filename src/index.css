@@ -4,54 +4,54 @@
 
 @layer base {
   :root {
-    --background: 222 47% 6%;
-    --foreground: 195 100% 95%;
+    --background: 33 100% 52%;
+    --foreground: 0 0% 13%;
 
-    --card: 222 40% 10%;
-    --card-foreground: 195 100% 95%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 13%;
 
-    --popover: 222 40% 10%;
-    --popover-foreground: 195 100% 95%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 13%;
 
-    --primary: 180 100% 50%;
-    --primary-foreground: 222 47% 6%;
+    --primary: 24 100% 50%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 222 30% 16%;
-    --secondary-foreground: 195 100% 90%;
+    --secondary: 33 30% 92%;
+    --secondary-foreground: 0 0% 20%;
 
-    --muted: 222 30% 14%;
-    --muted-foreground: 215 20% 55%;
+    --muted: 33 20% 88%;
+    --muted-foreground: 0 0% 45%;
 
-    --accent: 180 80% 45%;
-    --accent-foreground: 222 47% 6%;
+    --accent: 33 100% 52%;
+    --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 72% 51%;
+    --destructive: 4 90% 58%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 222 30% 18%;
-    --input: 222 30% 18%;
-    --ring: 180 100% 50%;
+    --border: 33 20% 85%;
+    --input: 33 20% 85%;
+    --ring: 24 100% 50%;
 
-    --radius: 0.75rem;
+    --radius: 1.75rem;
 
     /* BodyMatrix custom tokens */
-    --glow: 180 100% 50%;
+    --glow: 24 100% 50%;
     --success: 142 76% 46%;
     --warning: 38 92% 50%;
-    --danger: 0 72% 51%;
-    --info: 199 89% 48%;
+    --danger: 4 90% 58%;
+    --info: 187 100% 50%;
 
-    --glass-bg: 222 40% 10%;
-    --glass-border: 222 30% 22%;
+    --glass-bg: 0 0% 100%;
+    --glass-border: 33 20% 88%;
 
-    --sidebar-background: 222 47% 6%;
-    --sidebar-foreground: 195 100% 95%;
-    --sidebar-primary: 180 100% 50%;
-    --sidebar-primary-foreground: 222 47% 6%;
-    --sidebar-accent: 222 30% 16%;
-    --sidebar-accent-foreground: 195 100% 90%;
-    --sidebar-border: 222 30% 18%;
-    --sidebar-ring: 180 100% 50%;
+    --sidebar-background: 33 100% 52%;
+    --sidebar-foreground: 0 0% 13%;
+    --sidebar-primary: 24 100% 50%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 33 30% 92%;
+    --sidebar-accent-foreground: 0 0% 20%;
+    --sidebar-border: 33 20% 85%;
+    --sidebar-ring: 24 100% 50%;
   }
 }
 
@@ -61,8 +61,10 @@
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply text-foreground;
     font-family: 'Inter', sans-serif;
+    background: linear-gradient(135deg, #FF9800 0%, #FFB74D 100%);
+    min-height: 100vh;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -72,26 +74,29 @@
 
 @layer components {
   .glass-card {
-    @apply bg-card/60 backdrop-blur-xl border border-glass-border rounded-xl;
-    box-shadow: 0 0 20px hsl(var(--glow) / 0.05), inset 0 1px 0 hsl(var(--glass-border) / 0.3);
+    @apply bg-card backdrop-blur-xl border border-glass-border;
+    border-radius: var(--radius);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+    padding: 16px;
   }
 
   .glass-card-glow {
     @apply glass-card;
-    box-shadow: 0 0 30px hsl(var(--glow) / 0.1), 0 0 60px hsl(var(--glow) / 0.05), inset 0 1px 0 hsl(var(--glass-border) / 0.3);
+    box-shadow: 0 4px 24px rgba(255,109,0,0.12), 0 0 40px rgba(255,109,0,0.06);
   }
 
   .glow-text {
-    text-shadow: 0 0 20px hsl(var(--primary) / 0.5), 0 0 40px hsl(var(--primary) / 0.3);
+    text-shadow: 0 0 20px rgba(255,109,0,0.5), 0 0 40px rgba(255,109,0,0.3);
+    color: white;
   }
 
   .btn-glow {
     @apply relative overflow-hidden;
-    box-shadow: 0 0 20px hsl(var(--primary) / 0.3), 0 0 40px hsl(var(--primary) / 0.15);
+    box-shadow: 0 4px 16px rgba(255,109,0,0.3), 0 0 32px rgba(255,109,0,0.15);
   }
 
   .btn-glow:hover {
-    box-shadow: 0 0 30px hsl(var(--primary) / 0.5), 0 0 60px hsl(var(--primary) / 0.25);
+    box-shadow: 0 4px 24px rgba(255,109,0,0.5), 0 0 48px rgba(255,109,0,0.25);
   }
 
   .metric-value {
@@ -105,11 +110,11 @@
     @apply bg-clip-text text-transparent bg-gradient-to-r from-primary to-accent;
   }
 }
+
 /* --- SCIENCE FAIR EMERGENCY FIX --- */
-/* This hides the Lovable/GPT Engineer edit bar and badge */
-#gpt-engineer-help, 
-#lovable-tagger-root, 
-.lovable-badge, 
+#gpt-engineer-help,
+#lovable-tagger-root,
+.lovable-badge,
 [data-lovable-tagger],
 [class*="lovable"] {
   display: none !important;

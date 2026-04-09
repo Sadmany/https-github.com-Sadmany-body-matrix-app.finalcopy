@@ -4,7 +4,7 @@ export interface HealthInputs {
   heightCm: number;
   weightKg: number;
   activityLevel: 'sedentary' | 'light' | 'moderate' | 'active' | 'very_active';
-  goal: 'lose' | 'maintain' | 'gain';
+  goal: 'lose' | 'maintain' | 'gain' | 'gain_weight';
   waistCm?: number;
 }
 
@@ -32,6 +32,7 @@ export interface HealthResults {
   whrRisk?: string;
   healthTip: string;
   isCritical: boolean;
+  goalConflict?: string;
 }
 
 const ACTIVITY_MULTIPLIERS = {
@@ -92,12 +93,27 @@ export function calculateAll(inputs: HealthInputs): HealthResults {
 
   // Macros
   let targetCalories = tdee;
-  if (goal === 'lose') targetCalories = tdee - 300;
-  else if (goal === 'gain') targetCalories = tdee + 300;
+  let proteinG: number;
+  let fatCal: number;
 
-  const proteinG = 2.0 * weightKg;
+  if (goal === 'lose') {
+    targetCalories = tdee - 300;
+    proteinG = 2.0 * weightKg;
+    fatCal = targetCalories * 0.25;
+  } else if (goal === 'gain') {
+    targetCalories = tdee + 300;
+    proteinG = 2.0 * weightKg;
+    fatCal = targetCalories * 0.25;
+  } else if (goal === 'gain_weight') {
+    targetCalories = tdee + 500;
+    proteinG = 1.6 * weightKg;
+    fatCal = targetCalories * 0.30;
+  } else {
+    proteinG = 2.0 * weightKg;
+    fatCal = targetCalories * 0.25;
+  }
+
   const proteinCal = proteinG * 4;
-  const fatCal = targetCalories * 0.25;
   const fatG = fatCal / 9;
   const carbsCal = targetCalories - proteinCal - fatCal;
   const carbsG = Math.max(0, carbsCal / 4);
@@ -112,18 +128,32 @@ export function calculateAll(inputs: HealthInputs): HealthResults {
   let whrRisk: string | undefined;
   if (waistCm) {
     whr = waistCm / heightCm;
-    if (whr <= 0.5) whrRisk = 'Healthy';
-    else if (whr <= 0.59) whrRisk = 'Moderate Risk';
-    else whrRisk = 'High Risk';
+    if (bmi > 35 || weightKg > 150) {
+      whrRisk = 'High Risk';
+    } else if (whr <= 0.5) {
+      whrRisk = 'Healthy';
+    } else if (whr <= 0.59) {
+      whrRisk = 'Moderate Risk';
+    } else {
+      whrRisk = 'High Risk';
+    }
   }
 
   // Critical check
   const isCritical = checkCritical(bmi, bmr, whr, weightKg, age, heightCm);
 
+  // Goal conflict detection
+  const goalConflict = detectGoalConflict(bmi, goal);
+
   // Health tip
-  const healthTip = isCritical
-    ? "Your health results are outside the normal range. Some of your numbers indicate a serious health concern. Please consult a doctor or medical professional as soon as possible. Do not rely on this report alone."
-    : generateHealthTip(bmiCategory, goal, activityLevel);
+  let healthTip: string;
+  if (isCritical) {
+    healthTip = "Your health results are outside the normal range. Some of your numbers indicate a serious health concern. Please consult a doctor or medical professional as soon as possible. Do not rely on this report alone.";
+  } else if (goalConflict) {
+    healthTip = goalConflict;
+  } else {
+    healthTip = generateHealthTip(bmiCategory, goal, activityLevel);
+  }
 
   return {
     bmi: Math.round(bmi * 10) / 10,
@@ -149,7 +179,27 @@ export function calculateAll(inputs: HealthInputs): HealthResults {
     whrRisk,
     healthTip,
     isCritical,
+    goalConflict: goalConflict || undefined,
   };
+}
+
+function detectGoalConflict(bmi: number, goal: string): string | null {
+  if (bmi > 25 && (goal === 'gain_weight' || goal === 'gain')) {
+    return `Your BMI of ${Math.round(bmi * 10) / 10} is above the healthy range. Pursuing a ${goal === 'gain_weight' ? 'weight gain' : 'muscle gain'} goal may increase health risks. It is strongly recommended to consult a doctor or nutritionist before proceeding with this goal.`;
+  }
+  if (bmi < 18.5 && goal === 'lose') {
+    return `Your BMI of ${Math.round(bmi * 10) / 10} is already below the healthy range. A fat loss goal could be dangerous for your health. Please consult a doctor or nutritionist before proceeding.`;
+  }
+  if (bmi > 30 && goal === 'maintain') {
+    return `Your BMI of ${Math.round(bmi * 10) / 10} is in the obese range. Maintaining your current weight may pose ongoing health risks. Consider consulting a healthcare professional about a healthier target.`;
+  }
+  if (bmi > 35 && goal !== 'lose') {
+    return `Your BMI of ${Math.round(bmi * 10) / 10} is significantly above the healthy range. Any goal other than fat loss may increase health risks. Please consult a doctor before proceeding.`;
+  }
+  if (bmi < 16 && goal === 'gain') {
+    return `Your BMI of ${Math.round(bmi * 10) / 10} is severely underweight. A muscle gain focused goal may not address your immediate health needs. Please consult a doctor about safe weight gain strategies first.`;
+  }
+  return null;
 }
 
 function checkCritical(bmi: number, bmr: number, whr: number | undefined, weightKg: number, age: number, heightCm: number): boolean {
@@ -158,23 +208,25 @@ function checkCritical(bmi: number, bmr: number, whr: number | undefined, weight
   if (weightKg > 140 || weightKg < 30) return true;
   if (heightCm < 120) return true;
   if ((age < 10 || age > 80) && (weightKg > 120 || weightKg < 35)) return true;
-  // Extremely abnormal BMR
   if (bmr < 500 || bmr > 4000) return true;
   return false;
 }
 
 function generateHealthTip(bmiCategory: string, goal: string, activity: string): string {
   if (bmiCategory === 'Underweight') {
-    return "Your BMI suggests you're underweight. Focus on nutrient-dense meals with adequate protein and healthy fats to build a stronger foundation. Consider consulting a nutritionist for a personalized plan.";
+    return "Your BMI suggests you're underweight. Focus on nutrient dense meals with adequate protein and healthy fats to build a stronger foundation. Consider consulting a nutritionist for a personalized plan.";
   }
   if (bmiCategory === 'Normal' && goal === 'gain') {
     return "Your BMI is in the normal range, which is a great foundation! To build muscle efficiently, hit your protein targets daily and stay consistent with progressive resistance training.";
+  }
+  if (bmiCategory === 'Normal' && goal === 'gain_weight') {
+    return "Your BMI is in the normal range. To gain weight safely, focus on a caloric surplus with balanced nutrition. Include both resistance training and adequate rest for best results.";
   }
   if (bmiCategory === 'Normal' && goal === 'lose') {
     return "You're already at a healthy weight. A slight caloric deficit combined with strength training will help you lean out while preserving muscle mass.";
   }
   if (bmiCategory === 'Normal') {
-    return "Your BMI is in the healthy range, keep it up! Maintain your current habits and focus on consistent hydration and balanced macros for long-term wellness.";
+    return "Your BMI is in the healthy range, keep it up! Maintain your current habits and focus on consistent hydration and balanced macros for long term wellness.";
   }
   if (bmiCategory === 'Overweight' && activity === 'sedentary') {
     return "Your BMI is slightly above the normal range. Even light daily activity like walking 30 minutes can make a significant difference. Pair it with mindful eating for best results.";
@@ -197,4 +249,5 @@ export const GOAL_LABELS: Record<string, string> = {
   lose: 'Lose Fat',
   maintain: 'Maintain',
   gain: 'Gain Muscle',
+  gain_weight: 'Gain Weight',
 };
