@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useEffect } from 'react';
 import { Home, Download, Scale, Flame, Activity, Brain, Target, Heart, Droplets, Ruler, AlertTriangle } from 'lucide-react';
 import type { HealthInputs, HealthResults } from '@/lib/calculations';
 import { ACTIVITY_LABELS, GOAL_LABELS } from '@/lib/calculations';
@@ -7,17 +7,40 @@ interface ResultsPageProps {
   inputs: HealthInputs;
   results: HealthResults;
   onHome: () => void;
+  onBackToForm?: () => void;
 }
 
 declare const html2canvas: any;
 
-export default function ResultsPage({ inputs, results, onHome }: ResultsPageProps) {
+const GoalBadge = () => (
+  <span className="absolute top-3 right-3 px-2 py-0.5 text-[10px] font-bold text-primary-foreground bg-primary animate-pulse-glow shadow-lg"
+    style={{ borderRadius: '28px', boxShadow: '0 0 12px rgba(255,109,0,0.5)' }}>
+    Goal
+  </span>
+);
+
+export default function ResultsPage({ inputs, results, onHome, onBackToForm }: ResultsPageProps) {
   const reportRef = useRef<HTMLDivElement>(null);
+  const hasConflict = !!results.goalConflict;
+
+  // Backspace to go back to form
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Backspace') {
+        const tag = (document.activeElement?.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        e.preventDefault();
+        if (onBackToForm) onBackToForm();
+      }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [onBackToForm]);
 
   const handleDownload = async () => {
     if (!reportRef.current || typeof html2canvas === 'undefined') return;
     const canvas = await html2canvas(reportRef.current, {
-      backgroundColor: '#0a0f1a',
+      backgroundColor: hasConflict ? '#C0392B' : '#FF9800',
       scale: 2,
       width: reportRef.current.scrollWidth,
       height: reportRef.current.scrollHeight,
@@ -28,7 +51,6 @@ export default function ResultsPage({ inputs, results, onHome }: ResultsPageProp
       useCORS: true,
     });
 
-    // Create 9:16 portrait canvas
     const targetRatio = 9 / 16;
     const srcW = canvas.width;
     const srcH = canvas.height;
@@ -41,7 +63,7 @@ export default function ResultsPage({ inputs, results, onHome }: ResultsPageProp
     const ctx = finalCanvas.getContext('2d');
     if (!ctx) return;
 
-    ctx.fillStyle = '#0a0f1a';
+    ctx.fillStyle = hasConflict ? '#C0392B' : '#FF9800';
     ctx.fillRect(0, 0, portraitW, portraitH);
     const offsetX = Math.round((portraitW - srcW) / 2);
     const offsetY = Math.round((portraitH - srcH) / 2);
@@ -72,48 +94,57 @@ export default function ResultsPage({ inputs, results, onHome }: ResultsPageProp
   const ibwBarWidth = ((ibwMax - ibwMin) / ibwRange) * 100;
   const currentWeightPos = Math.min(Math.max((inputs.weightKg / ibwRange) * 100, 0), 100);
 
+  const cardClass = "bg-white p-5 space-y-3 animate-fade-up relative";
+  const cardStyle = { borderRadius: '28px', boxShadow: '0 4px 16px rgba(0,0,0,0.08)' };
+
+  const pageStyle = hasConflict
+    ? { background: 'linear-gradient(135deg, #C0392B 0%, #E53935 100%)' }
+    : {};
+
   return (
-    <div className="min-h-screen px-4 py-8 pb-24">
-      <div ref={reportRef} className="max-w-4xl mx-auto space-y-6">
+    <div className="min-h-screen px-4 py-8 pb-24" style={pageStyle}>
+      <div ref={reportRef} className="max-w-4xl mx-auto space-y-4">
         {/* Header */}
         <div className="text-center space-y-2 animate-fade-up" style={delay(0)}>
-          <h1 className="font-heading text-2xl sm:text-3xl font-bold text-primary glow-text">Your Health Matrix</h1>
+          <h1 className="font-heading text-2xl sm:text-3xl font-bold glow-text">Your Health Matrix</h1>
+          <p className="text-xs text-white/60">&copy; 2026 BodyMatrix. All rights reserved.</p>
         </div>
 
-        {/* Health tip */}
-        {results.isCritical ? (
-          <div className="border-2 border-danger bg-danger/10 rounded-2xl p-5 text-center animate-fade-up flex items-start gap-3" style={delay(1)}>
-            <AlertTriangle className="w-6 h-6 text-danger flex-shrink-0 mt-0.5" />
-            <p className="text-danger font-semibold leading-relaxed text-left">{results.healthTip}</p>
+        {/* Health tip / warning */}
+        {(results.isCritical || hasConflict) ? (
+          <div className="bg-[#FF3D00] p-5 text-center animate-fade-up flex items-start gap-3" style={{ ...delay(1), borderRadius: '28px' }}>
+            <AlertTriangle className="w-6 h-6 text-white flex-shrink-0 mt-0.5" />
+            <p className="text-white font-semibold leading-relaxed text-left">{results.healthTip}</p>
           </div>
         ) : (
-          <div className="glass-card-glow p-5 text-center animate-fade-up" style={delay(1)}>
+          <div className="bg-white p-5 text-center animate-fade-up" style={{ ...delay(1), borderRadius: '28px', boxShadow: '0 4px 16px rgba(0,0,0,0.08)' }}>
             <p className="text-foreground leading-relaxed">{results.healthTip}</p>
+            <GoalBadge />
           </div>
         )}
 
         {/* Metrics grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
           {/* BMI */}
-          <div className="glass-card p-5 space-y-3 animate-fade-up" style={delay(2)}>
+          <div className={cardClass} style={{ ...delay(2), ...cardStyle }}>
             <div className="flex items-center gap-2">
               <Scale className="w-5 h-5 text-primary" />
               <h3 className="font-heading text-sm font-bold text-foreground">Body Mass Index</h3>
             </div>
             <div className="flex items-baseline gap-2">
               <span className="metric-value">{results.bmi}</span>
-              <span className={`text-sm font-semibold px-2 py-0.5 rounded-full ${
-                results.bmiCategory === 'Normal' ? 'bg-success/20 text-success' :
-                results.bmiCategory === 'Underweight' ? 'bg-info/20 text-info' :
-                results.bmiCategory === 'Overweight' ? 'bg-warning/20 text-warning' : 'bg-danger/20 text-danger'
-              }`}>{results.bmiCategory}</span>
+              <span className={`text-sm font-semibold px-2 py-0.5 ${
+                results.bmiCategory === 'Normal' ? 'bg-green-100 text-green-700' :
+                results.bmiCategory === 'Underweight' ? 'bg-blue-100 text-blue-700' :
+                results.bmiCategory === 'Overweight' ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700'
+              }`} style={{ borderRadius: '28px' }}>{results.bmiCategory}</span>
             </div>
-            <div className="relative h-4 rounded-full overflow-hidden">
+            <div className="relative h-4 overflow-hidden" style={{ borderRadius: '28px' }}>
               <div className="absolute inset-0 flex">
-                <div className="h-full bg-info/60" style={{ width: '28.3%' }} />
-                <div className="h-full bg-success/60" style={{ width: '21.7%' }} />
-                <div className="h-full bg-warning/60" style={{ width: '16.7%' }} />
-                <div className="h-full bg-danger/60" style={{ width: '33.3%' }} />
+                <div className="h-full bg-blue-200" style={{ width: '28.3%' }} />
+                <div className="h-full bg-green-200" style={{ width: '21.7%' }} />
+                <div className="h-full bg-yellow-200" style={{ width: '16.7%' }} />
+                <div className="h-full bg-red-200" style={{ width: '33.3%' }} />
               </div>
               <div className="absolute top-0 h-full w-0.5 bg-foreground transition-all duration-1000"
                 style={{ left: `${bmiPercent}%` }}>
@@ -126,7 +157,7 @@ export default function ResultsPage({ inputs, results, onHome }: ResultsPageProp
           </div>
 
           {/* BMR */}
-          <div className="glass-card p-5 space-y-3 animate-fade-up" style={delay(3)}>
+          <div className={cardClass} style={{ ...delay(3), ...cardStyle }}>
             <div className="flex items-center gap-2">
               <Flame className="w-5 h-5 text-primary" />
               <h3 className="font-heading text-sm font-bold text-foreground">Basal Metabolic Rate</h3>
@@ -139,45 +170,58 @@ export default function ResultsPage({ inputs, results, onHome }: ResultsPageProp
           </div>
 
           {/* TDEE */}
-          <div className="glass-card p-5 space-y-3 animate-fade-up" style={delay(4)}>
+          <div className={cardClass} style={{ ...delay(4), ...cardStyle }}>
             <div className="flex items-center gap-2">
               <Activity className="w-5 h-5 text-primary" />
               <h3 className="font-heading text-sm font-bold text-foreground">Daily Energy Expenditure</h3>
             </div>
+            <GoalBadge />
             <div className="flex items-baseline gap-2">
               <span className="metric-value">{results.tdee.toLocaleString()}</span>
               <span className="text-muted-foreground text-sm">kcal/day</span>
             </div>
-            <span className="inline-block text-xs font-medium bg-primary/15 text-primary px-2 py-1 rounded-full">
+            <span className="inline-block text-xs font-medium bg-primary/15 text-primary px-2 py-1" style={{ borderRadius: '28px' }}>
               {ACTIVITY_LABELS[inputs.activityLevel]}
             </span>
           </div>
 
           {/* LBM */}
-          <div className="glass-card p-5 space-y-3 animate-fade-up" style={delay(5)}>
+          <div className={cardClass} style={{ ...delay(5), ...cardStyle }}>
             <div className="flex items-center gap-2">
               <Brain className="w-5 h-5 text-primary" />
               <h3 className="font-heading text-sm font-bold text-foreground">Lean Body Mass</h3>
             </div>
             <div className="flex items-center gap-6">
+              {/* Concentric rings */}
               <div className="relative w-24 h-24 flex-shrink-0">
                 <svg viewBox="0 0 36 36" className="w-full h-full -rotate-90">
-                  <circle cx="18" cy="18" r="14" fill="none" stroke="hsl(var(--secondary))" strokeWidth="4" />
-                  <circle cx="18" cy="18" r="14" fill="none" stroke="hsl(var(--primary))" strokeWidth="4"
-                    strokeDasharray={`${results.lbmPercent * 0.88} ${88 - results.lbmPercent * 0.88}`}
+                  {/* Outer ring - deep orange red */}
+                  <circle cx="18" cy="18" r="16" fill="none" stroke="#FFE0B2" strokeWidth="3" />
+                  <circle cx="18" cy="18" r="16" fill="none" stroke="#FF3D00" strokeWidth="3"
+                    strokeDasharray={`${results.fatPercent * 1.005} ${100.5 - results.fatPercent * 1.005}`}
+                    strokeLinecap="round" className="transition-all duration-1000" />
+                  {/* Middle ring - neon green */}
+                  <circle cx="18" cy="18" r="12.5" fill="none" stroke="#E8F5E9" strokeWidth="3" />
+                  <circle cx="18" cy="18" r="12.5" fill="none" stroke="#76FF03" strokeWidth="3"
+                    strokeDasharray={`${results.lbmPercent * 0.785} ${78.5 - results.lbmPercent * 0.785}`}
+                    strokeLinecap="round" className="transition-all duration-1000" />
+                  {/* Inner ring - cyan */}
+                  <circle cx="18" cy="18" r="9" fill="none" stroke="#E0F7FA" strokeWidth="3" />
+                  <circle cx="18" cy="18" r="9" fill="none" stroke="#00E5FF" strokeWidth="3"
+                    strokeDasharray={`${(results.lbm / inputs.weightKg) * 56.5} ${56.5 - (results.lbm / inputs.weightKg) * 56.5}`}
                     strokeLinecap="round" className="transition-all duration-1000" />
                 </svg>
                 <div className="absolute inset-0 flex items-center justify-center">
-                  <span className="font-mono text-sm font-bold text-foreground">{results.lbm}kg</span>
+                  <span className="font-mono text-xs font-bold text-foreground">{results.lbm}kg</span>
                 </div>
               </div>
               <div className="space-y-1 text-sm">
                 <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-primary" />
+                  <div className="w-3 h-3 rounded-full" style={{ background: '#76FF03' }} />
                   <span className="text-foreground">Lean: {results.lbmPercent}%</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-secondary" />
+                  <div className="w-3 h-3 rounded-full" style={{ background: '#FF3D00' }} />
                   <span className="text-muted-foreground">Fat: {results.fatPercent}%</span>
                 </div>
               </div>
@@ -185,7 +229,7 @@ export default function ResultsPage({ inputs, results, onHome }: ResultsPageProp
           </div>
 
           {/* IBW */}
-          <div className="glass-card p-5 space-y-3 animate-fade-up" style={delay(6)}>
+          <div className={cardClass} style={{ ...delay(6), ...cardStyle }}>
             <div className="flex items-center gap-2">
               <Target className="w-5 h-5 text-primary" />
               <h3 className="font-heading text-sm font-bold text-foreground">Ideal Body Weight</h3>
@@ -194,9 +238,9 @@ export default function ResultsPage({ inputs, results, onHome }: ResultsPageProp
               <span className="metric-value">{results.ibw}</span>
               <span className="text-muted-foreground text-sm">kg (ideal)</span>
             </div>
-            <div className="relative h-4 bg-secondary rounded-full overflow-hidden">
-              <div className="absolute h-full bg-success/30 rounded-full"
-                style={{ left: `${ibwBarStart}%`, width: `${ibwBarWidth}%` }} />
+            <div className="relative h-4 bg-gray-100 overflow-hidden" style={{ borderRadius: '28px' }}>
+              <div className="absolute h-full bg-green-200"
+                style={{ left: `${ibwBarStart}%`, width: `${ibwBarWidth}%`, borderRadius: '28px' }} />
               <div className="absolute top-0 h-full w-1 bg-foreground rounded-full transition-all duration-1000"
                 style={{ left: `${currentWeightPos}%` }}>
                 <div className="absolute -top-1 -left-1.5 w-3.5 h-3.5 rounded-full bg-foreground border-2 border-primary" />
@@ -208,41 +252,42 @@ export default function ResultsPage({ inputs, results, onHome }: ResultsPageProp
           </div>
 
           {/* Macros */}
-          <div className="glass-card p-5 space-y-3 animate-fade-up" style={delay(7)}>
+          <div className={cardClass} style={{ ...delay(7), ...cardStyle }}>
             <div className="flex items-center gap-2">
               <Heart className="w-5 h-5 text-primary" />
               <h3 className="font-heading text-sm font-bold text-foreground">Daily Macros</h3>
             </div>
+            <GoalBadge />
             <p className="text-xs text-muted-foreground">Target: {results.targetCalories.toLocaleString()} kcal ({GOAL_LABELS[inputs.goal]})</p>
-            <div className="h-6 flex rounded-full overflow-hidden">
-              <div className="bg-primary/80 flex items-center justify-center" style={{ width: `${proteinPct}%` }}>
-                <span className="text-[10px] font-bold text-primary-foreground truncate px-1">P</span>
+            <div className="h-6 flex overflow-hidden" style={{ borderRadius: '28px' }}>
+              <div className="flex items-center justify-center" style={{ width: `${proteinPct}%`, background: '#FF6D00' }}>
+                <span className="text-[10px] font-bold text-white truncate px-1">P</span>
               </div>
-              <div className="bg-warning/70 flex items-center justify-center" style={{ width: `${fatPct}%` }}>
-                <span className="text-[10px] font-bold text-primary-foreground truncate px-1">F</span>
+              <div className="flex items-center justify-center" style={{ width: `${fatPct}%`, background: '#76FF03' }}>
+                <span className="text-[10px] font-bold text-gray-800 truncate px-1">F</span>
               </div>
-              <div className="bg-info/70 flex items-center justify-center" style={{ width: `${carbsPct}%` }}>
-                <span className="text-[10px] font-bold text-primary-foreground truncate px-1">C</span>
+              <div className="flex items-center justify-center" style={{ width: `${carbsPct}%`, background: '#00E5FF' }}>
+                <span className="text-[10px] font-bold text-gray-800 truncate px-1">C</span>
               </div>
             </div>
             <div className="grid grid-cols-3 gap-2 text-center text-xs">
               <div><span className="font-bold text-primary">{results.proteinG}g</span><br/><span className="text-muted-foreground">Protein</span></div>
-              <div><span className="font-bold text-warning">{results.fatG}g</span><br/><span className="text-muted-foreground">Fat</span></div>
-              <div><span className="font-bold text-info">{results.carbsG}g</span><br/><span className="text-muted-foreground">Carbs</span></div>
+              <div><span className="font-bold" style={{ color: '#76FF03' }}>{results.fatG}g</span><br/><span className="text-muted-foreground">Fat</span></div>
+              <div><span className="font-bold" style={{ color: '#00BCD4' }}>{results.carbsG}g</span><br/><span className="text-muted-foreground">Carbs</span></div>
             </div>
           </div>
 
           {/* Water */}
-          <div className="glass-card p-5 space-y-3 animate-fade-up" style={delay(8)}>
+          <div className={cardClass} style={{ ...delay(8), ...cardStyle }}>
             <div className="flex items-center gap-2">
               <Droplets className="w-5 h-5 text-primary" />
               <h3 className="font-heading text-sm font-bold text-foreground">Daily Water Intake</h3>
             </div>
             <div className="flex items-center gap-6">
-              <div className="relative w-16 h-24 border-2 border-primary/40 rounded-b-2xl rounded-t-lg overflow-hidden flex-shrink-0">
-                <div className="absolute bottom-0 w-full bg-primary/30 transition-all duration-1500 ease-out"
-                  style={{ height: `${waterPercent}%` }}>
-                  <div className="absolute inset-0 bg-primary/20 animate-pulse" />
+              <div className="relative w-16 h-24 border-2 border-primary/40 overflow-hidden flex-shrink-0" style={{ borderRadius: '0 0 16px 16px', borderTopLeftRadius: '8px', borderTopRightRadius: '8px' }}>
+                <div className="absolute bottom-0 w-full transition-all duration-1000 ease-out"
+                  style={{ height: `${waterPercent}%`, background: 'rgba(255,109,0,0.25)' }}>
+                  <div className="absolute inset-0 animate-pulse" style={{ background: 'rgba(255,109,0,0.15)' }} />
                 </div>
               </div>
               <div>
@@ -255,23 +300,23 @@ export default function ResultsPage({ inputs, results, onHome }: ResultsPageProp
 
           {/* WHtR */}
           {results.whr !== undefined && (
-            <div className="glass-card p-5 space-y-3 animate-fade-up" style={delay(9)}>
+            <div className={cardClass} style={{ ...delay(9), ...cardStyle }}>
               <div className="flex items-center gap-2">
                 <Ruler className="w-5 h-5 text-primary" />
                 <h3 className="font-heading text-sm font-bold text-foreground">Waist to Height Ratio</h3>
               </div>
               <div className="flex items-baseline gap-2">
                 <span className="metric-value">{results.whr}</span>
-                <span className={`text-sm font-semibold px-2 py-0.5 rounded-full ${
-                  results.whrRisk === 'Healthy' ? 'bg-success/20 text-success' :
-                  results.whrRisk === 'Moderate Risk' ? 'bg-warning/20 text-warning' : 'bg-danger/20 text-danger'
-                }`}>{results.whrRisk}</span>
+                <span className={`text-sm font-semibold px-2 py-0.5 ${
+                  results.whrRisk === 'Healthy' ? 'bg-green-100 text-green-700' :
+                  results.whrRisk === 'Moderate Risk' ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700'
+                }`} style={{ borderRadius: '28px' }}>{results.whrRisk}</span>
               </div>
-              <div className="relative h-4 rounded-full overflow-hidden">
+              <div className="relative h-4 overflow-hidden" style={{ borderRadius: '28px' }}>
                 <div className="absolute inset-0 flex">
-                  <div className="h-full bg-success/60" style={{ width: '50%' }} />
-                  <div className="h-full bg-warning/60" style={{ width: '18%' }} />
-                  <div className="h-full bg-danger/60" style={{ width: '32%' }} />
+                  <div className="h-full bg-green-200" style={{ width: '50%' }} />
+                  <div className="h-full bg-yellow-200" style={{ width: '18%' }} />
+                  <div className="h-full bg-red-200" style={{ width: '32%' }} />
                 </div>
                 <div className="absolute top-0 h-full w-0.5 bg-foreground transition-all duration-1000"
                   style={{ left: `${Math.min(results.whr / 0.8 * 100, 100)}%` }}>
@@ -286,57 +331,43 @@ export default function ResultsPage({ inputs, results, onHome }: ResultsPageProp
         </div>
 
         {/* Profile summary */}
-        <div className="glass-card p-5 space-y-3 animate-fade-up" style={delay(10)}>
+        <div className={cardClass} style={{ ...delay(10), ...cardStyle }}>
           <h3 className="font-heading text-sm font-bold text-foreground">Your Profile</h3>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 text-sm">
-            <div className="bg-secondary/50 rounded-lg p-2.5">
-              <span className="text-muted-foreground text-xs">Gender</span>
-              <p className="font-semibold text-foreground capitalize">{inputs.gender}</p>
-            </div>
-            <div className="bg-secondary/50 rounded-lg p-2.5">
-              <span className="text-muted-foreground text-xs">Age</span>
-              <p className="font-semibold text-foreground">{inputs.age} years</p>
-            </div>
-            <div className="bg-secondary/50 rounded-lg p-2.5">
-              <span className="text-muted-foreground text-xs">Height</span>
-              <p className="font-semibold text-foreground">{Math.round(inputs.heightCm)} cm</p>
-            </div>
-            <div className="bg-secondary/50 rounded-lg p-2.5">
-              <span className="text-muted-foreground text-xs">Weight</span>
-              <p className="font-semibold text-foreground">{Math.round(inputs.weightKg)} kg</p>
-            </div>
-            <div className="bg-secondary/50 rounded-lg p-2.5">
-              <span className="text-muted-foreground text-xs">Activity</span>
-              <p className="font-semibold text-foreground">{ACTIVITY_LABELS[inputs.activityLevel]}</p>
-            </div>
-            <div className="bg-secondary/50 rounded-lg p-2.5">
-              <span className="text-muted-foreground text-xs">Goal</span>
-              <p className="font-semibold text-foreground">{GOAL_LABELS[inputs.goal]}</p>
-            </div>
-            {inputs.waistCm && (
-              <div className="bg-secondary/50 rounded-lg p-2.5">
-                <span className="text-muted-foreground text-xs">Waist</span>
-                <p className="font-semibold text-foreground">{Math.round(inputs.waistCm)} cm</p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 text-sm">
+            {[
+              { label: 'Gender', value: inputs.gender },
+              { label: 'Age', value: `${inputs.age} years` },
+              { label: 'Height', value: `${Math.round(inputs.heightCm)} cm` },
+              { label: 'Weight', value: `${Math.round(inputs.weightKg)} kg` },
+              { label: 'Activity', value: ACTIVITY_LABELS[inputs.activityLevel] },
+              { label: 'Goal', value: GOAL_LABELS[inputs.goal] },
+              ...(inputs.waistCm ? [{ label: 'Waist', value: `${Math.round(inputs.waistCm)} cm` }] : []),
+            ].map(item => (
+              <div key={item.label} className="bg-gray-50 p-2.5" style={{ borderRadius: '16px' }}>
+                <span className="text-muted-foreground text-xs">{item.label}</span>
+                <p className="font-semibold text-foreground capitalize">{item.value}</p>
               </div>
-            )}
+            ))}
           </div>
         </div>
 
         {/* Disclaimer */}
-        <p className="text-xs text-muted-foreground text-center italic animate-fade-up" style={delay(11)}>
+        <p className="text-xs text-white/70 text-center italic animate-fade-up" style={delay(11)}>
           Results are estimates based on standard formulas. Consult a healthcare professional for personalized advice.
         </p>
       </div>
 
       {/* Action buttons */}
-      <div className="fixed bottom-0 left-0 right-0 bg-background/80 backdrop-blur-lg border-t border-border p-4">
+      <div className="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-lg border-t border-border p-4">
         <div className="max-w-4xl mx-auto flex gap-3">
           <button onClick={onHome}
-            className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl border border-border text-foreground font-medium transition-all duration-150 hover:border-primary/40 active:scale-95 min-h-[44px]">
+            className="flex-1 flex items-center justify-center gap-2 py-3 bg-gray-100 text-foreground font-medium transition-all duration-150 hover:shadow-lg active:animate-bounce-press min-h-[44px]"
+            style={{ borderRadius: '28px' }}>
             <Home className="w-4 h-4" /> Back to Home
           </button>
           <button onClick={handleDownload}
-            className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-primary text-primary-foreground font-semibold transition-all duration-150 btn-glow hover:brightness-110 active:scale-95 min-h-[44px]">
+            className="flex-1 flex items-center justify-center gap-2 py-3 bg-primary text-primary-foreground font-semibold transition-all duration-150 btn-glow hover:brightness-110 active:animate-bounce-press min-h-[44px]"
+            style={{ borderRadius: '28px' }}>
             <Download className="w-4 h-4" /> Download Report
           </button>
         </div>
