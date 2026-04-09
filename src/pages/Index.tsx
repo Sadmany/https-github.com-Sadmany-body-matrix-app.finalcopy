@@ -20,16 +20,13 @@ export default function Index() {
 
   const handleLoadingComplete = useCallback(() => setPage('results'), []);
   const handleHome = useCallback(() => { setPage('landing'); setInputs(null); setResults(null); }, []);
-  const handleBackToForm = useCallback(() => setPage('form'), []);
 
   return (
-    <div className="min-h-screen text-foreground overflow-x-hidden">
+    <div className="min-h-screen bg-background text-foreground overflow-x-hidden">
       {page === 'landing' && <LandingPage onGetStarted={() => setPage('form')} />}
       {page === 'form' && <HealthForm onCalculate={handleCalculate} onBack={() => setPage('landing')} />}
       {page === 'loading' && <LoadingScreen onComplete={handleLoadingComplete} />}
-      {page === 'results' && inputs && results && (
-        <ResultsPage inputs={inputs} results={results} onHome={handleHome} onBackToForm={handleBackToForm} />
-      )}
+      {page === 'results' && inputs && results && <ResultsPage inputs={inputs} results={results} onHome={handleHome} />}
     </div>
   );
 }

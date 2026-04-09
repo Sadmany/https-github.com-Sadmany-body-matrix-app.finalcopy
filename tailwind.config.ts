@@ -111,11 +111,6 @@ export default {
           "0%": { clipPath: "inset(0 0 100% 0)" },
           "100%": { clipPath: "inset(0 0 0 0)" },
         },
-        "bounce-press": {
-          "0%": { transform: "scale(1)" },
-          "50%": { transform: "scale(1.05)" },
-          "100%": { transform: "scale(1)" },
-        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
@@ -127,7 +122,6 @@ export default {
         "fill-up": "fill-up 1.5s ease-out forwards",
         "spin-slow": "spin-slow 3s linear infinite",
         "wipe-in": "wipe-in 0.5s ease-in-out forwards",
-        "bounce-press": "bounce-press 0.2s ease-out",
       },
     },
   },

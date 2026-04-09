@@ -38,21 +38,21 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
     <div className="min-h-screen flex flex-col items-center justify-center px-4">
       <div className="space-y-8 text-center">
         {/* Pulsing logo */}
-        <h1 className="font-heading text-3xl sm:text-4xl font-bold glow-text animate-pulse-glow">
-          BODY<span className="text-white/80">MATRIX</span>
+        <h1 className="font-heading text-3xl sm:text-4xl font-bold text-primary glow-text animate-pulse-glow">
+          BODY<span className="text-foreground">MATRIX</span>
         </h1>
 
         {/* Progress bar */}
         <div className="w-64 mx-auto">
-          <div className="h-2 bg-white/30 overflow-hidden" style={{ borderRadius: '28px' }}>
-            <div className="h-full bg-primary transition-all duration-100 ease-linear"
-              style={{ width: `${progress}%`, borderRadius: '28px' }} />
+          <div className="h-2 bg-secondary rounded-full overflow-hidden">
+            <div className="h-full bg-primary rounded-full transition-all duration-100 ease-linear"
+              style={{ width: `${progress}%` }} />
           </div>
-          <p className="text-sm text-white/80 mt-2 font-mono">{Math.round(progress)}%</p>
+          <p className="text-sm text-muted-foreground mt-2 font-mono">{Math.round(progress)}%</p>
         </div>
 
         {/* Rotating message */}
-        <p className="text-white/70 text-lg h-7 transition-opacity duration-300">
+        <p className="text-muted-foreground text-lg h-7 transition-opacity duration-300">
           {messages[msgIndex]}
         </p>
       </div>
