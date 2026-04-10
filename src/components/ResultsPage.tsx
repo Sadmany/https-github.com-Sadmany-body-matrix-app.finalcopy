@@ -11,13 +11,21 @@ interface ResultsPageProps {
 
 declare const html2canvas: any;
 
+const GoalBadge = () => (
+  <span className="absolute -top-2 -right-2 px-2 py-0.5 text-[10px] font-bold rounded-full bg-primary text-primary-foreground shadow-lg animate-pulse-glow z-10">
+    Goal
+  </span>
+);
+
 export default function ResultsPage({ inputs, results, onHome }: ResultsPageProps) {
   const reportRef = useRef<HTMLDivElement>(null);
+  const hasConflict = !!results.goalConflict;
+  const isWarning = results.isCritical || hasConflict;
 
   const handleDownload = async () => {
     if (!reportRef.current || typeof html2canvas === 'undefined') return;
     const canvas = await html2canvas(reportRef.current, {
-      backgroundColor: '#0a0f1a',
+      backgroundColor: hasConflict ? '#C0392B' : '#0a0f1a',
       scale: 2,
       width: reportRef.current.scrollWidth,
       height: reportRef.current.scrollHeight,
@@ -28,7 +36,6 @@ export default function ResultsPage({ inputs, results, onHome }: ResultsPageProp
       useCORS: true,
     });
 
-    // Create 9:16 portrait canvas
     const targetRatio = 9 / 16;
     const srcW = canvas.width;
     const srcH = canvas.height;
@@ -41,7 +48,7 @@ export default function ResultsPage({ inputs, results, onHome }: ResultsPageProp
     const ctx = finalCanvas.getContext('2d');
     if (!ctx) return;
 
-    ctx.fillStyle = '#0a0f1a';
+    ctx.fillStyle = hasConflict ? '#C0392B' : '#0a0f1a';
     ctx.fillRect(0, 0, portraitW, portraitH);
     const offsetX = Math.round((portraitW - srcW) / 2);
     const offsetY = Math.round((portraitH - srcH) / 2);
@@ -72,19 +79,22 @@ export default function ResultsPage({ inputs, results, onHome }: ResultsPageProp
   const ibwBarWidth = ((ibwMax - ibwMin) / ibwRange) * 100;
   const currentWeightPos = Math.min(Math.max((inputs.weightKg / ibwRange) * 100, 0), 100);
 
+  const pageBg = hasConflict ? 'bg-[#C0392B]' : '';
+  const textColor = hasConflict ? 'text-white' : '';
+
   return (
-    <div className="min-h-screen px-4 py-8 pb-24">
+    <div className={`min-h-screen px-4 py-8 pb-24 ${pageBg}`}>
       <div ref={reportRef} className="max-w-4xl mx-auto space-y-6">
         {/* Header */}
         <div className="text-center space-y-2 animate-fade-up" style={delay(0)}>
-          <h1 className="font-heading text-2xl sm:text-3xl font-bold text-primary glow-text">Your Health Matrix</h1>
+          <h1 className={`font-heading text-2xl sm:text-3xl font-bold ${hasConflict ? 'text-white' : 'text-primary glow-text'}`}>Your Health Matrix</h1>
         </div>
 
-        {/* Health tip */}
-        {results.isCritical ? (
-          <div className="border-2 border-danger bg-danger/10 rounded-2xl p-5 text-center animate-fade-up flex items-start gap-3" style={delay(1)}>
-            <AlertTriangle className="w-6 h-6 text-danger flex-shrink-0 mt-0.5" />
-            <p className="text-danger font-semibold leading-relaxed text-left">{results.healthTip}</p>
+        {/* Health tip / Warning */}
+        {isWarning ? (
+          <div className={`border-2 ${hasConflict ? 'border-white/30 bg-[#a93226]' : 'border-danger bg-danger/10'} rounded-2xl p-5 text-center animate-fade-up flex items-start gap-3`} style={delay(1)}>
+            <AlertTriangle className={`w-6 h-6 flex-shrink-0 mt-0.5 ${hasConflict ? 'text-white' : 'text-danger'}`} />
+            <p className={`font-semibold leading-relaxed text-left ${hasConflict ? 'text-white' : 'text-danger'}`}>{results.healthTip}</p>
           </div>
         ) : (
           <div className="glass-card-glow p-5 text-center animate-fade-up" style={delay(1)}>
@@ -95,13 +105,13 @@ export default function ResultsPage({ inputs, results, onHome }: ResultsPageProp
         {/* Metrics grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* BMI */}
-          <div className="glass-card p-5 space-y-3 animate-fade-up" style={delay(2)}>
+          <div className={`${hasConflict ? 'bg-white/95 text-gray-900' : 'glass-card'} rounded-2xl p-5 space-y-3 animate-fade-up`} style={delay(2)}>
             <div className="flex items-center gap-2">
-              <Scale className="w-5 h-5 text-primary" />
-              <h3 className="font-heading text-sm font-bold text-foreground">Body Mass Index</h3>
+              <Scale className={`w-5 h-5 ${hasConflict ? 'text-[#C0392B]' : 'text-primary'}`} />
+              <h3 className={`font-heading text-sm font-bold ${hasConflict ? 'text-gray-900' : 'text-foreground'}`}>Body Mass Index</h3>
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="metric-value">{results.bmi}</span>
+              <span className={`text-3xl font-mono font-bold ${hasConflict ? 'text-gray-900' : 'metric-value'}`}>{results.bmi}</span>
               <span className={`text-sm font-semibold px-2 py-0.5 rounded-full ${
                 results.bmiCategory === 'Normal' ? 'bg-success/20 text-success' :
                 results.bmiCategory === 'Underweight' ? 'bg-info/20 text-info' :
@@ -120,81 +130,82 @@ export default function ResultsPage({ inputs, results, onHome }: ResultsPageProp
                 <div className="absolute -top-1 -left-1.5 w-3.5 h-3.5 rounded-full bg-foreground border-2 border-primary shadow-lg" />
               </div>
             </div>
-            <div className="flex justify-between text-[10px] text-muted-foreground">
+            <div className={`flex justify-between text-[10px] ${hasConflict ? 'text-gray-500' : 'text-muted-foreground'}`}>
               <span>Underweight</span><span>Normal</span><span>Overweight</span><span>Obese</span>
             </div>
           </div>
 
           {/* BMR */}
-          <div className="glass-card p-5 space-y-3 animate-fade-up" style={delay(3)}>
+          <div className={`${hasConflict ? 'bg-white/95 text-gray-900' : 'glass-card'} rounded-2xl p-5 space-y-3 animate-fade-up`} style={delay(3)}>
             <div className="flex items-center gap-2">
-              <Flame className="w-5 h-5 text-primary" />
-              <h3 className="font-heading text-sm font-bold text-foreground">Basal Metabolic Rate</h3>
+              <Flame className={`w-5 h-5 ${hasConflict ? 'text-[#C0392B]' : 'text-primary'}`} />
+              <h3 className={`font-heading text-sm font-bold ${hasConflict ? 'text-gray-900' : 'text-foreground'}`}>Basal Metabolic Rate</h3>
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="metric-value">{results.bmr.toLocaleString()}</span>
-              <span className="text-muted-foreground text-sm">kcal/day</span>
+              <span className={`text-3xl font-mono font-bold ${hasConflict ? 'text-gray-900' : 'metric-value'}`}>{results.bmr.toLocaleString()}</span>
+              <span className={`text-sm ${hasConflict ? 'text-gray-500' : 'text-muted-foreground'}`}>kcal/day</span>
             </div>
-            <p className="text-xs text-muted-foreground">Minimum calories your body burns at complete rest.</p>
+            <p className={`text-xs ${hasConflict ? 'text-gray-500' : 'text-muted-foreground'}`}>Minimum calories your body burns at complete rest.</p>
           </div>
 
-          {/* TDEE */}
-          <div className="glass-card p-5 space-y-3 animate-fade-up" style={delay(4)}>
+          {/* TDEE - Goal badge */}
+          <div className={`${hasConflict ? 'bg-white/95 text-gray-900' : 'glass-card'} rounded-2xl p-5 space-y-3 animate-fade-up relative`} style={delay(4)}>
+            <GoalBadge />
             <div className="flex items-center gap-2">
-              <Activity className="w-5 h-5 text-primary" />
-              <h3 className="font-heading text-sm font-bold text-foreground">Daily Energy Expenditure</h3>
+              <Activity className={`w-5 h-5 ${hasConflict ? 'text-[#C0392B]' : 'text-primary'}`} />
+              <h3 className={`font-heading text-sm font-bold ${hasConflict ? 'text-gray-900' : 'text-foreground'}`}>Daily Energy Expenditure</h3>
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="metric-value">{results.tdee.toLocaleString()}</span>
-              <span className="text-muted-foreground text-sm">kcal/day</span>
+              <span className={`text-3xl font-mono font-bold ${hasConflict ? 'text-gray-900' : 'metric-value'}`}>{results.tdee.toLocaleString()}</span>
+              <span className={`text-sm ${hasConflict ? 'text-gray-500' : 'text-muted-foreground'}`}>kcal/day</span>
             </div>
-            <span className="inline-block text-xs font-medium bg-primary/15 text-primary px-2 py-1 rounded-full">
+            <span className={`inline-block text-xs font-medium px-2 py-1 rounded-full ${hasConflict ? 'bg-[#C0392B]/10 text-[#C0392B]' : 'bg-primary/15 text-primary'}`}>
               {ACTIVITY_LABELS[inputs.activityLevel]}
             </span>
           </div>
 
           {/* LBM */}
-          <div className="glass-card p-5 space-y-3 animate-fade-up" style={delay(5)}>
+          <div className={`${hasConflict ? 'bg-white/95 text-gray-900' : 'glass-card'} rounded-2xl p-5 space-y-3 animate-fade-up`} style={delay(5)}>
             <div className="flex items-center gap-2">
-              <Brain className="w-5 h-5 text-primary" />
-              <h3 className="font-heading text-sm font-bold text-foreground">Lean Body Mass</h3>
+              <Brain className={`w-5 h-5 ${hasConflict ? 'text-[#C0392B]' : 'text-primary'}`} />
+              <h3 className={`font-heading text-sm font-bold ${hasConflict ? 'text-gray-900' : 'text-foreground'}`}>Lean Body Mass</h3>
             </div>
             <div className="flex items-center gap-6">
               <div className="relative w-24 h-24 flex-shrink-0">
                 <svg viewBox="0 0 36 36" className="w-full h-full -rotate-90">
-                  <circle cx="18" cy="18" r="14" fill="none" stroke="hsl(var(--secondary))" strokeWidth="4" />
-                  <circle cx="18" cy="18" r="14" fill="none" stroke="hsl(var(--primary))" strokeWidth="4"
+                  <circle cx="18" cy="18" r="14" fill="none" stroke={hasConflict ? '#e0e0e0' : 'hsl(var(--secondary))'} strokeWidth="4" />
+                  <circle cx="18" cy="18" r="14" fill="none" stroke={hasConflict ? '#C0392B' : 'hsl(var(--primary))'} strokeWidth="4"
                     strokeDasharray={`${results.lbmPercent * 0.88} ${88 - results.lbmPercent * 0.88}`}
                     strokeLinecap="round" className="transition-all duration-1000" />
                 </svg>
                 <div className="absolute inset-0 flex items-center justify-center">
-                  <span className="font-mono text-sm font-bold text-foreground">{results.lbm}kg</span>
+                  <span className={`font-mono text-sm font-bold ${hasConflict ? 'text-gray-900' : 'text-foreground'}`}>{results.lbm}kg</span>
                 </div>
               </div>
               <div className="space-y-1 text-sm">
                 <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-primary" />
-                  <span className="text-foreground">Lean: {results.lbmPercent}%</span>
+                  <div className={`w-3 h-3 rounded-full ${hasConflict ? 'bg-[#C0392B]' : 'bg-primary'}`} />
+                  <span className={hasConflict ? 'text-gray-900' : 'text-foreground'}>Lean: {results.lbmPercent}%</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-secondary" />
-                  <span className="text-muted-foreground">Fat: {results.fatPercent}%</span>
+                  <div className={`w-3 h-3 rounded-full ${hasConflict ? 'bg-gray-300' : 'bg-secondary'}`} />
+                  <span className={hasConflict ? 'text-gray-500' : 'text-muted-foreground'}>Fat: {results.fatPercent}%</span>
                 </div>
               </div>
             </div>
           </div>
 
           {/* IBW */}
-          <div className="glass-card p-5 space-y-3 animate-fade-up" style={delay(6)}>
+          <div className={`${hasConflict ? 'bg-white/95 text-gray-900' : 'glass-card'} rounded-2xl p-5 space-y-3 animate-fade-up`} style={delay(6)}>
             <div className="flex items-center gap-2">
-              <Target className="w-5 h-5 text-primary" />
-              <h3 className="font-heading text-sm font-bold text-foreground">Ideal Body Weight</h3>
+              <Target className={`w-5 h-5 ${hasConflict ? 'text-[#C0392B]' : 'text-primary'}`} />
+              <h3 className={`font-heading text-sm font-bold ${hasConflict ? 'text-gray-900' : 'text-foreground'}`}>Ideal Body Weight</h3>
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="metric-value">{results.ibw}</span>
-              <span className="text-muted-foreground text-sm">kg (ideal)</span>
+              <span className={`text-3xl font-mono font-bold ${hasConflict ? 'text-gray-900' : 'metric-value'}`}>{results.ibw}</span>
+              <span className={`text-sm ${hasConflict ? 'text-gray-500' : 'text-muted-foreground'}`}>kg (ideal)</span>
             </div>
-            <div className="relative h-4 bg-secondary rounded-full overflow-hidden">
+            <div className={`relative h-4 rounded-full overflow-hidden ${hasConflict ? 'bg-gray-200' : 'bg-secondary'}`}>
               <div className="absolute h-full bg-success/30 rounded-full"
                 style={{ left: `${ibwBarStart}%`, width: `${ibwBarWidth}%` }} />
               <div className="absolute top-0 h-full w-1 bg-foreground rounded-full transition-all duration-1000"
@@ -202,18 +213,19 @@ export default function ResultsPage({ inputs, results, onHome }: ResultsPageProp
                 <div className="absolute -top-1 -left-1.5 w-3.5 h-3.5 rounded-full bg-foreground border-2 border-primary" />
               </div>
             </div>
-            <div className="flex justify-between text-[10px] text-muted-foreground">
+            <div className={`flex justify-between text-[10px] ${hasConflict ? 'text-gray-500' : 'text-muted-foreground'}`}>
               <span>{results.ibwLow} kg</span><span>You: {Math.round(inputs.weightKg)} kg</span><span>{results.ibwHigh} kg</span>
             </div>
           </div>
 
-          {/* Macros */}
-          <div className="glass-card p-5 space-y-3 animate-fade-up" style={delay(7)}>
+          {/* Macros - Goal badge */}
+          <div className={`${hasConflict ? 'bg-white/95 text-gray-900' : 'glass-card'} rounded-2xl p-5 space-y-3 animate-fade-up relative`} style={delay(7)}>
+            <GoalBadge />
             <div className="flex items-center gap-2">
-              <Heart className="w-5 h-5 text-primary" />
-              <h3 className="font-heading text-sm font-bold text-foreground">Daily Macros</h3>
+              <Heart className={`w-5 h-5 ${hasConflict ? 'text-[#C0392B]' : 'text-primary'}`} />
+              <h3 className={`font-heading text-sm font-bold ${hasConflict ? 'text-gray-900' : 'text-foreground'}`}>Daily Macros</h3>
             </div>
-            <p className="text-xs text-muted-foreground">Target: {results.targetCalories.toLocaleString()} kcal ({GOAL_LABELS[inputs.goal]})</p>
+            <p className={`text-xs ${hasConflict ? 'text-gray-500' : 'text-muted-foreground'}`}>Target: {results.targetCalories.toLocaleString()} kcal ({GOAL_LABELS[inputs.goal]})</p>
             <div className="h-6 flex rounded-full overflow-hidden">
               <div className="bg-primary/80 flex items-center justify-center" style={{ width: `${proteinPct}%` }}>
                 <span className="text-[10px] font-bold text-primary-foreground truncate px-1">P</span>
@@ -226,42 +238,42 @@ export default function ResultsPage({ inputs, results, onHome }: ResultsPageProp
               </div>
             </div>
             <div className="grid grid-cols-3 gap-2 text-center text-xs">
-              <div><span className="font-bold text-primary">{results.proteinG}g</span><br/><span className="text-muted-foreground">Protein</span></div>
-              <div><span className="font-bold text-warning">{results.fatG}g</span><br/><span className="text-muted-foreground">Fat</span></div>
-              <div><span className="font-bold text-info">{results.carbsG}g</span><br/><span className="text-muted-foreground">Carbs</span></div>
+              <div><span className={`font-bold ${hasConflict ? 'text-[#C0392B]' : 'text-primary'}`}>{results.proteinG}g</span><br/><span className={hasConflict ? 'text-gray-500' : 'text-muted-foreground'}>Protein</span></div>
+              <div><span className="font-bold text-warning">{results.fatG}g</span><br/><span className={hasConflict ? 'text-gray-500' : 'text-muted-foreground'}>Fat</span></div>
+              <div><span className="font-bold text-info">{results.carbsG}g</span><br/><span className={hasConflict ? 'text-gray-500' : 'text-muted-foreground'}>Carbs</span></div>
             </div>
           </div>
 
           {/* Water */}
-          <div className="glass-card p-5 space-y-3 animate-fade-up" style={delay(8)}>
+          <div className={`${hasConflict ? 'bg-white/95 text-gray-900' : 'glass-card'} rounded-2xl p-5 space-y-3 animate-fade-up`} style={delay(8)}>
             <div className="flex items-center gap-2">
-              <Droplets className="w-5 h-5 text-primary" />
-              <h3 className="font-heading text-sm font-bold text-foreground">Daily Water Intake</h3>
+              <Droplets className={`w-5 h-5 ${hasConflict ? 'text-[#C0392B]' : 'text-primary'}`} />
+              <h3 className={`font-heading text-sm font-bold ${hasConflict ? 'text-gray-900' : 'text-foreground'}`}>Daily Water Intake</h3>
             </div>
             <div className="flex items-center gap-6">
-              <div className="relative w-16 h-24 border-2 border-primary/40 rounded-b-2xl rounded-t-lg overflow-hidden flex-shrink-0">
-                <div className="absolute bottom-0 w-full bg-primary/30 transition-all duration-1500 ease-out"
+              <div className={`relative w-16 h-24 border-2 ${hasConflict ? 'border-[#C0392B]/40' : 'border-primary/40'} rounded-b-2xl rounded-t-lg overflow-hidden flex-shrink-0`}>
+                <div className={`absolute bottom-0 w-full ${hasConflict ? 'bg-[#C0392B]/30' : 'bg-primary/30'} transition-all duration-1500 ease-out`}
                   style={{ height: `${waterPercent}%` }}>
-                  <div className="absolute inset-0 bg-primary/20 animate-pulse" />
+                  <div className={`absolute inset-0 ${hasConflict ? 'bg-[#C0392B]/20' : 'bg-primary/20'} animate-pulse`} />
                 </div>
               </div>
               <div>
-                <span className="metric-value">{results.waterLiters}</span>
-                <span className="text-muted-foreground ml-1">L</span>
-                <p className="text-sm text-muted-foreground mt-1">{results.waterMl.toLocaleString()} ml</p>
+                <span className={`text-3xl font-mono font-bold ${hasConflict ? 'text-gray-900' : 'metric-value'}`}>{results.waterLiters}</span>
+                <span className={`ml-1 ${hasConflict ? 'text-gray-500' : 'text-muted-foreground'}`}>L</span>
+                <p className={`text-sm mt-1 ${hasConflict ? 'text-gray-500' : 'text-muted-foreground'}`}>{results.waterMl.toLocaleString()} ml</p>
               </div>
             </div>
           </div>
 
           {/* WHtR */}
           {results.whr !== undefined && (
-            <div className="glass-card p-5 space-y-3 animate-fade-up" style={delay(9)}>
+            <div className={`${hasConflict ? 'bg-white/95 text-gray-900' : 'glass-card'} rounded-2xl p-5 space-y-3 animate-fade-up`} style={delay(9)}>
               <div className="flex items-center gap-2">
-                <Ruler className="w-5 h-5 text-primary" />
-                <h3 className="font-heading text-sm font-bold text-foreground">Waist to Height Ratio</h3>
+                <Ruler className={`w-5 h-5 ${hasConflict ? 'text-[#C0392B]' : 'text-primary'}`} />
+                <h3 className={`font-heading text-sm font-bold ${hasConflict ? 'text-gray-900' : 'text-foreground'}`}>Waist to Height Ratio</h3>
               </div>
               <div className="flex items-baseline gap-2">
-                <span className="metric-value">{results.whr}</span>
+                <span className={`text-3xl font-mono font-bold ${hasConflict ? 'text-gray-900' : 'metric-value'}`}>{results.whr}</span>
                 <span className={`text-sm font-semibold px-2 py-0.5 rounded-full ${
                   results.whrRisk === 'Healthy' ? 'bg-success/20 text-success' :
                   results.whrRisk === 'Moderate Risk' ? 'bg-warning/20 text-warning' : 'bg-danger/20 text-danger'
@@ -278,54 +290,58 @@ export default function ResultsPage({ inputs, results, onHome }: ResultsPageProp
                   <div className="absolute -top-1 -left-1.5 w-3.5 h-3.5 rounded-full bg-foreground border-2 border-primary" />
                 </div>
               </div>
-              <div className="flex justify-between text-[10px] text-muted-foreground">
+              <div className={`flex justify-between text-[10px] ${hasConflict ? 'text-gray-500' : 'text-muted-foreground'}`}>
                 <span>Healthy (≤0.5)</span><span>Moderate</span><span>High (≥0.6)</span>
               </div>
             </div>
           )}
         </div>
 
-        {/* Profile summary */}
-        <div className="glass-card p-5 space-y-3 animate-fade-up" style={delay(10)}>
-          <h3 className="font-heading text-sm font-bold text-foreground">Your Profile</h3>
+        {/* Health message card - Goal badge */}
+        <div className={`${hasConflict ? 'bg-white/95 text-gray-900' : 'glass-card'} rounded-2xl p-5 space-y-3 animate-fade-up relative`} style={delay(10)}>
+          <GoalBadge />
+          <h3 className={`font-heading text-sm font-bold ${hasConflict ? 'text-gray-900' : 'text-foreground'}`}>Your Profile</h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 text-sm">
-            <div className="bg-secondary/50 rounded-lg p-2.5">
-              <span className="text-muted-foreground text-xs">Gender</span>
-              <p className="font-semibold text-foreground capitalize">{inputs.gender}</p>
+            <div className={`rounded-lg p-2.5 ${hasConflict ? 'bg-gray-100' : 'bg-secondary/50'}`}>
+              <span className={`text-xs ${hasConflict ? 'text-gray-500' : 'text-muted-foreground'}`}>Gender</span>
+              <p className={`font-semibold capitalize ${hasConflict ? 'text-gray-900' : 'text-foreground'}`}>{inputs.gender}</p>
             </div>
-            <div className="bg-secondary/50 rounded-lg p-2.5">
-              <span className="text-muted-foreground text-xs">Age</span>
-              <p className="font-semibold text-foreground">{inputs.age} years</p>
+            <div className={`rounded-lg p-2.5 ${hasConflict ? 'bg-gray-100' : 'bg-secondary/50'}`}>
+              <span className={`text-xs ${hasConflict ? 'text-gray-500' : 'text-muted-foreground'}`}>Age</span>
+              <p className={`font-semibold ${hasConflict ? 'text-gray-900' : 'text-foreground'}`}>{inputs.age} years</p>
             </div>
-            <div className="bg-secondary/50 rounded-lg p-2.5">
-              <span className="text-muted-foreground text-xs">Height</span>
-              <p className="font-semibold text-foreground">{Math.round(inputs.heightCm)} cm</p>
+            <div className={`rounded-lg p-2.5 ${hasConflict ? 'bg-gray-100' : 'bg-secondary/50'}`}>
+              <span className={`text-xs ${hasConflict ? 'text-gray-500' : 'text-muted-foreground'}`}>Height</span>
+              <p className={`font-semibold ${hasConflict ? 'text-gray-900' : 'text-foreground'}`}>{Math.round(inputs.heightCm)} cm</p>
             </div>
-            <div className="bg-secondary/50 rounded-lg p-2.5">
-              <span className="text-muted-foreground text-xs">Weight</span>
-              <p className="font-semibold text-foreground">{Math.round(inputs.weightKg)} kg</p>
+            <div className={`rounded-lg p-2.5 ${hasConflict ? 'bg-gray-100' : 'bg-secondary/50'}`}>
+              <span className={`text-xs ${hasConflict ? 'text-gray-500' : 'text-muted-foreground'}`}>Weight</span>
+              <p className={`font-semibold ${hasConflict ? 'text-gray-900' : 'text-foreground'}`}>{Math.round(inputs.weightKg)} kg</p>
             </div>
-            <div className="bg-secondary/50 rounded-lg p-2.5">
-              <span className="text-muted-foreground text-xs">Activity</span>
-              <p className="font-semibold text-foreground">{ACTIVITY_LABELS[inputs.activityLevel]}</p>
+            <div className={`rounded-lg p-2.5 ${hasConflict ? 'bg-gray-100' : 'bg-secondary/50'}`}>
+              <span className={`text-xs ${hasConflict ? 'text-gray-500' : 'text-muted-foreground'}`}>Activity</span>
+              <p className={`font-semibold ${hasConflict ? 'text-gray-900' : 'text-foreground'}`}>{ACTIVITY_LABELS[inputs.activityLevel]}</p>
             </div>
-            <div className="bg-secondary/50 rounded-lg p-2.5">
-              <span className="text-muted-foreground text-xs">Goal</span>
-              <p className="font-semibold text-foreground">{GOAL_LABELS[inputs.goal]}</p>
+            <div className={`rounded-lg p-2.5 ${hasConflict ? 'bg-gray-100' : 'bg-secondary/50'}`}>
+              <span className={`text-xs ${hasConflict ? 'text-gray-500' : 'text-muted-foreground'}`}>Goal</span>
+              <p className={`font-semibold ${hasConflict ? 'text-gray-900' : 'text-foreground'}`}>{GOAL_LABELS[inputs.goal]}</p>
             </div>
             {inputs.waistCm && (
-              <div className="bg-secondary/50 rounded-lg p-2.5">
-                <span className="text-muted-foreground text-xs">Waist</span>
-                <p className="font-semibold text-foreground">{Math.round(inputs.waistCm)} cm</p>
+              <div className={`rounded-lg p-2.5 ${hasConflict ? 'bg-gray-100' : 'bg-secondary/50'}`}>
+                <span className={`text-xs ${hasConflict ? 'text-gray-500' : 'text-muted-foreground'}`}>Waist</span>
+                <p className={`font-semibold ${hasConflict ? 'text-gray-900' : 'text-foreground'}`}>{Math.round(inputs.waistCm)} cm</p>
               </div>
             )}
           </div>
         </div>
 
-        {/* Disclaimer */}
-        <p className="text-xs text-muted-foreground text-center italic animate-fade-up" style={delay(11)}>
-          Results are estimates based on standard formulas. Consult a healthcare professional for personalized advice.
-        </p>
+        {/* Footer */}
+        <div className="text-center space-y-1 animate-fade-up" style={delay(11)}>
+          <p className={`text-xs italic ${hasConflict ? 'text-white/70' : 'text-muted-foreground'}`}>
+            Results are estimates based on standard formulas. Consult a healthcare professional for personalized advice.
+          </p>
+          <p className={`text-xs ${hasConflict ? 'text-white/50' : 'text-muted-foreground'}`}>© 2026 BodyMatrix. All rights reserved.</p>
+        </div>
       </div>
 
       {/* Action buttons */}
