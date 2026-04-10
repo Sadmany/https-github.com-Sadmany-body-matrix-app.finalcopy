@@ -1,5 +1,5 @@
 import { Activity, Brain, Droplets, Flame, Heart, Scale, Target, Ruler } from 'lucide-react';
-import { useState, useEffect, useRef } from 'react';
+import { useState } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
 
 interface LandingPageProps {
@@ -85,7 +85,7 @@ export default function LandingPage({ onGetStarted }: LandingPageProps) {
 
       {/* Footer */}
       <footer className="relative z-10 mt-16 text-center text-sm text-muted-foreground space-y-2">
-        <p>© 2026 Sadman Sakib Amlan. All rights reserved.</p>
+        <p>© 2026 BodyMatrix. All rights reserved.</p>
         <button
           onClick={() => setShowPrivacy(true)}
           className="underline hover:text-primary transition-colors duration-150"

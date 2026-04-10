@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import LandingPage from '@/components/LandingPage';
 import HealthForm from '@/components/HealthForm';
 import LoadingScreen from '@/components/LoadingScreen';
@@ -20,6 +20,24 @@ export default function Index() {
 
   const handleLoadingComplete = useCallback(() => setPage('results'), []);
   const handleHome = useCallback(() => { setPage('landing'); setInputs(null); setResults(null); }, []);
+
+  // Backspace to go back to form from results
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Backspace') {
+        const active = document.activeElement;
+        const isInput = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT');
+        if (isInput) return;
+        e.preventDefault();
+        if (page === 'results') {
+          setPage('form');
+        }
+        // landing, loading: do nothing
+      }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [page]);
 
   return (
     <div className="min-h-screen bg-background text-foreground overflow-x-hidden">
