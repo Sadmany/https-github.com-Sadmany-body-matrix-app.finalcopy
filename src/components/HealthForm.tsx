@@ -207,19 +207,24 @@ export default function HealthForm({ onCalculate, onBack }: HealthFormProps) {
     });
   };
 
-  // Enter key to go next
+  // Keyboard shortcuts: Enter = next, Backspace = back
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
+      const active = document.activeElement;
+      const isInput = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT');
+
       if (e.key === 'Enter') {
-        const active = document.activeElement;
-        const isInput = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT');
-        // For input fields, Enter advances. For buttons on toggle steps, also advance.
-        const isLastStep = step === totalSteps - 1;
-        if (isLastStep) {
+        const isLast = step === totalSteps - 1;
+        if (isLast) {
           handleCalculate();
         } else {
           next();
         }
+      }
+
+      if (e.key === 'Backspace' && !isInput) {
+        e.preventDefault();
+        back();
       }
     };
     window.addEventListener('keydown', handler);
